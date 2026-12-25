@@ -40,6 +40,8 @@ Item {
   property bool secretRequired: false
   property string lastError: ""
   property int _pendingCalls: 0
+  // Number of the newest stats bundle. Replies to an older one are ignored.
+  property int _statsBundle: 0
 
   property bool _reauthInFlight: false
   property var _reauthQueue: []
@@ -167,8 +169,15 @@ Item {
     root.fetchSites(function() { root.fetchStatsBundle() })
   }
 
+  // Can start while an earlier bundle is still running (switching site or
+  // period), so only the newest bundle may write results or count replies:
+  // otherwise a slow reply for the previous site overwrites the new one, and
+  // _pendingCalls drops below 0, which stops the refresh timer for good.
   function fetchStatsBundle() {
+    root._statsBundle += 1
+    var bundle = root._statsBundle
     if (!root.activeSiteObj) {
+      root._pendingCalls = 0
       root.loading = false
       root.lastError = "No sites available for this account"
       return
@@ -181,6 +190,14 @@ Item {
     root._pendingCalls = 6
     var anyError = ""
 
+    function get(path, apply) {
+      root.authorizedRequest("GET", base + path, null, function(result, err) {
+        if (bundle !== root._statsBundle) return
+        if (!err) apply(result)
+        done(err)
+      })
+    }
+
     function done(errorMessage) {
       if (errorMessage && !anyError) anyError = errorMessage
       root._pendingCalls -= 1
@@ -190,13 +207,11 @@ Item {
       }
     }
 
-    root.authorizedRequest("GET", base + "/active", null, function(result, err) {
-      if (!err) root.activeVisitors = Model.parseActiveVisitors(result)
-      done(err)
+    get("/active", function(result) {
+      root.activeVisitors = Model.parseActiveVisitors(result)
     })
-    root.authorizedRequest("GET", base + "/stats" + qs, null, function(result, err) {
-      if (!err) root.summary = Model.parseStats(result)
-      done(err)
+    get("/stats" + qs, function(result) {
+      root.summary = Model.parseStats(result)
     })
     var pageviewsQs = qs + "&unit=" + range.unit
     // Umami buckets "day" units at UTC midnight unless told otherwise, which
@@ -206,21 +221,17 @@ Item {
     // them. If the lookup hasn't resolved yet (or failed), the request
     // simply omits it — Umami's own UTC default, no worse than before.
     if (root.timezone) pageviewsQs += "&timezone=" + encodeURIComponent(root.timezone)
-    root.authorizedRequest("GET", base + "/pageviews" + pageviewsQs, null, function(result, err) {
-      if (!err) root.series = Model.parsePageviewSeries(result, range.unit)
-      done(err)
+    get("/pageviews" + pageviewsQs, function(result) {
+      root.series = Model.parsePageviewSeries(result, range.unit)
     })
-    root.authorizedRequest("GET", base + "/metrics" + qs + "&type=path", null, function(result, err) {
-      if (!err) root.topPages = Model.parseMetricRows(result)
-      done(err)
+    get("/metrics" + qs + "&type=path", function(result) {
+      root.topPages = Model.parseMetricRows(result)
     })
-    root.authorizedRequest("GET", base + "/metrics" + qs + "&type=referrer", null, function(result, err) {
-      if (!err) root.topReferrers = Model.parseMetricRows(result)
-      done(err)
+    get("/metrics" + qs + "&type=referrer", function(result) {
+      root.topReferrers = Model.parseMetricRows(result)
     })
-    root.authorizedRequest("GET", base + "/metrics" + qs + "&type=country", null, function(result, err) {
-      if (!err) root.topCountries = Model.parseMetricRows(result)
-      done(err)
+    get("/metrics" + qs + "&type=country", function(result) {
+      root.topCountries = Model.parseMetricRows(result)
     })
   }
 
