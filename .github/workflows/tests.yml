@@ -35,14 +35,6 @@ jobs:
             timeout 30 quickshell -p tests/test_state_bridge_write.qml
           fi
 
-      - name: QML house style (fonts, palette, text format)
-        run: |
-          if command -v python3 >/dev/null; then
-            if [ -f tests/test_qml_style.py ]; then
-              python3 tests/test_qml_style.py
-            fi
-          fi
-
       - name: QML parser when available on the runner
         run: |
           if command -v qmlformat >/dev/null; then

@@ -21,7 +21,6 @@ QtObject {
 
   signal lookupFinished(string password)
   signal storeFinished(bool ok)
-  signal clearFinished(bool ok)
 
   function attributesFor(host, username) {
     return ["application", root.schema, "host", String(host || ""), "username", String(username || "")]
@@ -39,11 +38,6 @@ QtObject {
     storeProcess.command = ["secret-tool", "store", "--label=Umarchy Umami login"]
       .concat(root.attributesFor(host, username))
     storeProcess.running = true
-  }
-
-  function clear(host, username) {
-    clearProcess.command = ["secret-tool", "clear"].concat(root.attributesFor(host, username))
-    clearProcess.running = true
   }
 
   property Process lookupProcess: Process {
@@ -85,13 +79,6 @@ QtObject {
     // exitStatus) signal carries it.
     onExited: function(exitCode, exitStatus) {
       root.storeFinished(exitCode === 0)
-    }
-  }
-
-  property Process clearProcess: Process {
-    id: clearProcess
-    onExited: function(exitCode, exitStatus) {
-      root.clearFinished(exitCode === 0)
     }
   }
 }
