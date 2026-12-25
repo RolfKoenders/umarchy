@@ -34,10 +34,8 @@ Item {
   property int activeVisitors: 0
 
   property bool loading: false
-  property bool loadingSites: false
   property bool checking: false
   property bool connected: false
-  property bool secretRequired: false
   property string lastError: ""
   property int _pendingCalls: 0
   // Number of the newest stats bundle. Replies to an older one are ignored.
@@ -95,8 +93,6 @@ Item {
   // "silently degrade, don't fail the whole thing" precedent as
   // timezoneProc below.
   function fetchSites(then) {
-    root.loadingSites = true
-
     var ownedSites = []
     var teamIds = []
     var hardError = ""
@@ -136,7 +132,6 @@ Item {
     }
 
     function finish(teamSites) {
-      root.loadingSites = false
       if (hardError) {
         root.failLoad(hardError)
         return
@@ -250,12 +245,10 @@ Item {
         var state = Model.nextAuthState(errorCode, root.hasStoredPassword, !!isRetry)
         if (state === "ok") {
           root.connected = true
-          root.secretRequired = false
           callback(result, null)
         } else if (state === "retry") {
           root.reauthenticateAndRetry(method, path, body, callback)
         } else if (state === "prompt") {
-          root.secretRequired = true
           callback(null, "Enter your Umami password")
         } else {
           callback(null, Model.errorMessageFor(errorCode, errorMessage))
@@ -279,7 +272,6 @@ Item {
         if (ok) {
           root.authorizedRequest(item.method, item.path, item.body, item.callback, true)
         } else {
-          root.secretRequired = true
           item.callback(null, "Umami rejected the saved password")
         }
       }
@@ -303,7 +295,6 @@ Item {
         root._cachedPassword = password
         root.hasStoredPassword = true
         root.connected = true
-        root.secretRequired = false
         root.lastError = ""
         root.persistToken()
         if (done) done(true)

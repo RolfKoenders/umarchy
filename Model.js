@@ -57,10 +57,6 @@ function normalizeHost(value) {
   return scheme + "://" + host
 }
 
-function isValidHost(value) {
-  return normalizeHost(value) !== ""
-}
-
 function parseConfig(raw) {
   var cfg = emptyConfig()
   try {

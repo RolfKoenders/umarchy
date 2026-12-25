@@ -64,12 +64,6 @@ function run_normalize_host_rejects_empty() {
   check("whitespace-only input rejected", Model.normalizeHost("   ") === "");
 }
 
-function run_is_valid_host() {
-  const Model = loadModel();
-  check("valid host recognized", Model.isValidHost("https://example.com") === true);
-  check("invalid host recognized", Model.isValidHost("ftp://example.com") === false);
-}
-
 function run_config_round_trip() {
   const Model = loadModel();
   const cfg = Model.parseConfig(Model.serializeConfig({
@@ -390,7 +384,6 @@ const runners = [
   run_normalize_host_rejects_bad_scheme,
   run_normalize_host_rejects_userinfo,
   run_normalize_host_rejects_empty,
-  run_is_valid_host,
   run_config_round_trip,
   run_parse_config_handles_garbage,
   run_patch_config_only_touches_given_fields,
