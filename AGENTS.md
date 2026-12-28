@@ -197,6 +197,7 @@ python3 tests/test_umami_api.py                   # unit + real-local-HTTP-serve
 python3 tests/test_umami_state.py                 # unit + real symlink/FIFO/oversize attack integration tests
 node tests/test_model.js                          # Model.js unit tests
 quickshell -p tests/test_state_bridge_write.qml   # state write/EOF handoff, real Quickshell engine
+python3 tests/test_qml_style.py                   # Color must be qualified (Qt 6.12 shadows the bare name)
 omarchy plugin validate .
 ```
 

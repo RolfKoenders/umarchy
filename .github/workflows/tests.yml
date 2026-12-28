@@ -35,6 +35,9 @@ jobs:
             timeout 30 quickshell -p tests/test_state_bridge_write.qml
           fi
 
+      - name: QML style (Color must be qualified)
+        run: python3 tests/test_qml_style.py
+
       - name: QML parser when available on the runner
         run: |
           if command -v qmlformat >/dev/null; then
