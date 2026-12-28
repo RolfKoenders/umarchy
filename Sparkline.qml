@@ -1,5 +1,6 @@
 import QtQuick
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 
 // Pageviews-over-time bar chart. Adapted from omarchy-matomo/Sparkline.qml —
@@ -10,11 +11,11 @@ Item {
 
   property var values: []
   property var labels: []
-  property color lineColor: Color.accent
+  property color lineColor: Commons.Color.accent
   property color fillColor: Util.alpha(lineColor, 0.22)
   property color trackColor: Util.alpha(lineColor, 0.10)
   property string fontFamily: Style.font.family
-  property color labelColor: Color.foreground
+  property color labelColor: Commons.Color.foreground
   property int hoveredIndex: -1
 
   readonly property var points: Array.isArray(values) ? values : []
@@ -127,15 +128,15 @@ Item {
     y: 0
     implicitWidth: tipLabel.implicitWidth + Style.space(12)
     implicitHeight: tipLabel.implicitHeight + Style.space(6)
-    color: Color.tooltip.background
-    borderSpec: Border.localOrSurfaceSpec("tooltip", "border", Color.tooltip.border, Color.tooltip.border, Style.normalBorderWidth)
+    color: Commons.Color.tooltip.background
+    borderSpec: Border.localOrSurfaceSpec("tooltip", "border", Commons.Color.tooltip.border, Commons.Color.tooltip.border, Style.normalBorderWidth)
     radius: Style.cornerRadius
 
     Text {
       id: tipLabel
       anchors.centerIn: parent
       text: root.hoveredIndex >= 0 ? root.pointTip(root.hoveredIndex) : ""
-      color: Color.tooltip.text
+      color: Commons.Color.tooltip.text
       font.family: root.fontFamily
       font.pixelSize: Style.font.bodySmall
     }

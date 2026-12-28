@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "Model.js" as Model
 
@@ -15,7 +16,7 @@ Panel {
   ipcTarget: "io.github.rolfkoenders.umarchy"
   manageIpc: false
 
-  readonly property color contentForeground: bar ? bar.foreground : Color.foreground
+  readonly property color contentForeground: bar ? bar.foreground : Commons.Color.foreground
   readonly property string contentFontFamily: bar ? bar.fontFamily : Style.font.family
   readonly property color dim: Qt.darker(contentForeground, 1.5)
   readonly property bool vertical: bar ? bar.vertical : false
@@ -65,15 +66,15 @@ Panel {
     implicitHeight: Math.max(Style.spacing.controlHeight, chipText.implicitHeight + Style.spacing.controlPaddingY * 2 + borderPad * 2)
     radius: Style.cornerRadius
     color: hovered
-      ? Style.hoverFillFor(root.contentForeground, Color.accent)
-      : (selected ? Style.selectedFillFor(root.contentForeground, Color.accent) : "transparent")
-    borderSpec: Border.controlSpec(hovered ? "hover-cursor" : "normal", root.contentForeground, Color.accent)
+      ? Style.hoverFillFor(root.contentForeground, Commons.Color.accent)
+      : (selected ? Style.selectedFillFor(root.contentForeground, Commons.Color.accent) : "transparent")
+    borderSpec: Border.controlSpec(hovered ? "hover-cursor" : "normal", root.contentForeground, Commons.Color.accent)
 
     Text {
       id: chipText
       anchors.centerIn: parent
       text: chipLabel
-      color: selected ? Style.selectedStateColor(root.contentForeground, Color.accent) : root.contentForeground
+      color: selected ? Style.selectedStateColor(root.contentForeground, Commons.Color.accent) : root.contentForeground
       font.family: root.contentFontFamily
       font.pixelSize: Style.font.body
       font.bold: selected
@@ -353,7 +354,7 @@ Panel {
               visible: stats.lastError !== "" && !stats.connected
               width: parent.width
               text: stats.lastError
-              color: Color.urgent
+              color: Commons.Color.urgent
               font.family: root.contentFontFamily
               font.pixelSize: Style.font.bodySmall
               wrapMode: Text.WordWrap
@@ -454,7 +455,7 @@ Panel {
               width: parent.width
               label: "Site"
               foreground: root.contentForeground
-              accent: Color.accent
+              accent: Commons.Color.accent
               fontFamily: root.contentFontFamily
               value: stats.config.siteId
               options: {
@@ -494,8 +495,8 @@ Panel {
               height: Style.space(78)
               values: stats.chartValues
               labels: stats.chartLabels
-              lineColor: Color.accent
-              fillColor: Util.alpha(Color.accent, 0.35)
+              lineColor: Commons.Color.accent
+              fillColor: Util.alpha(Commons.Color.accent, 0.35)
               trackColor: Util.alpha(root.contentForeground, 0.10)
               labelColor: root.dim
               fontFamily: root.contentFontFamily
