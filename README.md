@@ -15,6 +15,17 @@ see, one at a time.
 omarchy plugin add https://github.com/rolfkoenders/umarchy.git --enable
 ```
 
+### Moving from the old plugin ID
+
+The plugin ID is `io.github.rolfkoenders.umarchy-stats` since 0.3.0. If you
+installed an earlier version, remove that one first. Your settings and login
+are kept.
+
+```bash
+omarchy plugin remove io.github.rolfkoenders.umarchy
+omarchy plugin add https://github.com/rolfkoenders/umarchy.git --enable
+```
+
 ## Setup
 
 Umarchy connects directly to your self-hosted Umami instance's API. It does
@@ -83,6 +94,19 @@ these settings.
 - The instance URL is validated as a plain `http(s)://host` before it's
   saved or ever used, including for the "open in browser" action, which only
   ever opens that saved URL — never anything server-supplied.
+
+## Remove
+
+```bash
+omarchy plugin remove io.github.rolfkoenders.umarchy-stats
+```
+
+This leaves the saved password and settings in place. To delete those too:
+
+```bash
+secret-tool clear application io.github.rolfkoenders.umarchy
+rm -r ~/.local/state/omarchy/settings/io.github.rolfkoenders.umarchy
+```
 
 ## Requirements
 

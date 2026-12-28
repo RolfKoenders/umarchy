@@ -14,11 +14,11 @@ Canonical public repository: `https://github.com/RolfKoenders/umarchy`.
 ## Local development
 
 ```bash
-plugin_target="$HOME/.config/omarchy/plugins/io.github.rolfkoenders.umarchy"
+plugin_target="$HOME/.config/omarchy/plugins/io.github.rolfkoenders.umarchy-stats"
 mkdir -p "$plugin_target"
 cp -a -- "$PWD/." "$plugin_target/"
 omarchy-shell shell rescanPlugins
-omarchy plugin enable io.github.rolfkoenders.umarchy --section right
+omarchy plugin enable io.github.rolfkoenders.umarchy-stats --section right
 omarchy restart shell
 ```
 
@@ -38,6 +38,11 @@ checkout.
 - `bin/umami-api` — the only thing that ever makes an HTTP request.
 - `bin/umami-state` — the only thing that ever touches the state
   directory/files on disk.
+
+The plugin ID is `io.github.rolfkoenders.umarchy-stats`. The marketplace
+retired the old ID, `io.github.rolfkoenders.umarchy`, for good. The keyring
+schema and the state directory keep that old name on purpose, so people who
+move over keep their login and settings.
 
 State lives in two files, both chmod 600, in a dedicated directory
 (`~/.local/state/omarchy/settings/io.github.rolfkoenders.umarchy/`, chmod

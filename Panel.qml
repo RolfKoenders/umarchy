@@ -12,8 +12,8 @@ import "Model.js" as Model
 // switches between one site at a time rather than aggregating several.
 Panel {
   id: root
-  moduleName: "io.github.rolfkoenders.umarchy"
-  ipcTarget: "io.github.rolfkoenders.umarchy"
+  moduleName: "io.github.rolfkoenders.umarchy-stats"
+  ipcTarget: "io.github.rolfkoenders.umarchy-stats"
   manageIpc: false
 
   readonly property color contentForeground: bar ? bar.foreground : Commons.Color.foreground
