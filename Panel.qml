@@ -189,7 +189,7 @@ Panel {
   }
 
   // The only URL this ever opens is the plugin's own saved, already
-  // validated (https-only) host — never anything server-supplied.
+  // validated (https, or http to localhost) host — never anything server-supplied.
   QtObject {
     id: omarchyOpen
     function openHost(host) {

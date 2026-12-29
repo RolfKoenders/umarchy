@@ -30,7 +30,9 @@ Exit codes:
 
 import json
 import os
+import re
 import sys
+import threading
 import time
 import urllib.error
 import urllib.parse
@@ -48,6 +50,35 @@ MAX_RESPONSE_BYTES = int(os.environ.get("UMAMI_API_MAX_RESPONSE_BYTES", str(5 * 
 # is the real bound on how long this process can be kept alive.
 SOCKET_TIMEOUT_SECONDS = float(os.environ.get("UMAMI_API_SOCKET_TIMEOUT", "10"))
 TOTAL_TIMEOUT_SECONDS = float(os.environ.get("UMAMI_API_TOTAL_TIMEOUT", "30"))
+# read_capped() can only check the deadline once the response headers are in.
+# The watchdog covers everything else (stdin, DNS, connect, TLS, headers) and
+# fires just after, so a slow body still gets the ordinary error path.
+WATCHDOG_GRACE_SECONDS = 0.5
+
+# The only hosts plain http:// is allowed for: that traffic never leaves this
+# machine. Anywhere else it would expose the password and session token.
+# Mirrors LOOPBACK_AUTHORITY in Model.js.
+_LOOPBACK_AUTHORITY = re.compile(
+    r"(localhost|127\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}|\[::1\])(:[0-9]{1,5})?", re.IGNORECASE
+)
+
+
+def start_watchdog(seconds):
+    """End this process after `seconds`, whatever the main thread is stuck in.
+
+    A thread rather than a signal handler: Python runs those on the main
+    thread, which can't happen while it is blocked inside a DNS lookup.
+    """
+
+    def expire():
+        sys.stderr.write(f"Request exceeded {TOTAL_TIMEOUT_SECONDS} second time limit\n")
+        sys.stderr.flush()
+        os._exit(4)
+
+    watchdog = threading.Timer(seconds, expire)
+    watchdog.daemon = True
+    watchdog.start()
+    return watchdog
 
 
 class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
@@ -65,7 +96,12 @@ class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
         return None
 
 
-_opener = urllib.request.build_opener(_NoRedirectHandler)
+# No proxy for http://, which is only ever loopback here: an http_proxy
+# setting would otherwise send the credentials off this machine after all.
+_opener = urllib.request.build_opener(
+    _NoRedirectHandler,
+    urllib.request.ProxyHandler({k: v for k, v in urllib.request.getproxies().items() if k != "http"}),
+)
 
 
 def read_capped(resp, max_bytes, deadline):
@@ -107,7 +143,7 @@ def read_capped(resp, max_bytes, deadline):
 
 
 def validate_host(host):
-    """Only http(s) with a real netloc, no embedded userinfo tricks.
+    """Only https (or http to loopback), no embedded userinfo tricks.
 
     Raises RuntimeError, not ValueError — ValueError is reserved for
     read_capped()'s byte-cap violation so the two can't be confused in
@@ -118,6 +154,8 @@ def validate_host(host):
         raise RuntimeError("host must be http:// or https://")
     if not parsed.netloc or "@" in parsed.netloc:
         raise RuntimeError("host is not a plain origin")
+    if parsed.scheme == "http" and not _LOOPBACK_AUTHORITY.fullmatch(parsed.netloc):
+        raise RuntimeError("http:// is only allowed for localhost")
     return f"{parsed.scheme}://{parsed.netloc}"
 
 
@@ -150,7 +188,7 @@ def make_request(method, host, path, token, body):
         return e.code, b""
 
 
-def main():
+def run():
     try:
         request_line = sys.stdin.readline()
         payload = json.loads(request_line)
@@ -195,6 +233,14 @@ def main():
     # reconstruct it from newline-delimited process output.
     print(json.dumps(parsed))
     sys.exit(0)
+
+
+def main():
+    watchdog = start_watchdog(TOTAL_TIMEOUT_SECONDS + WATCHDOG_GRACE_SECONDS)
+    try:
+        run()
+    finally:
+        watchdog.cancel()
 
 
 if __name__ == "__main__":

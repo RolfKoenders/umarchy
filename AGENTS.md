@@ -72,6 +72,10 @@ process before any check can run.
   `resp.read(n)` call blocked for the whole response regardless of the
   deadline, confirmed empirically while building this (see the comment
   above `read_capped()`).
+- `read_capped()` only starts once the response headers are in, so it can't
+  bound a server that drips those. `start_watchdog()` in `bin/umami-api` ends
+  the whole process after the total timeout, and `RequestBridge.qml` has its
+  own `Timer` that kills a helper that outlives even that.
 - `RequestBridge.qml` reads the helper's stdout/stderr via
   `SplitParser { splitMarker: "" }` with manual accumulate-and-cap logic,
   not Quickshell's `StdioCollector`, which accumulates without any bound.
@@ -80,7 +84,8 @@ process before any check can run.
 - The password is never in the config file, never on any process's argv,
   and only ever enters via stdin (from the settings password field to the
   helper's stdin) or `secret-tool store`'s stdin.
-- The instance host is validated as a plain `http(s)://host` in both
+- The instance host is validated as a plain `https://host`, with `http://`
+  allowed only for loopback (and then never through a proxy), in both
   `Model.normalizeHost()` (QML side, gates what's saved and what the
   "open in browser" action can open) and `bin/umami-api`'s own
   `validate_host()` (defense in depth, in case the two ever drift).
@@ -201,6 +206,7 @@ time.
 python3 tests/test_umami_api.py                   # unit + real-local-HTTP-server integration tests
 python3 tests/test_umami_state.py                 # unit + real symlink/FIFO/oversize attack integration tests
 node tests/test_model.js                          # Model.js unit tests
+python3 tests/test_request_bridge.py              # RequestBridge.qml watchdog, real Quickshell engine
 quickshell -p tests/test_state_bridge_write.qml   # state write/EOF handoff, real Quickshell engine
 python3 tests/test_qml_style.py                   # Color must be qualified (Qt 6.12 shadows the bare name)
 omarchy plugin validate .

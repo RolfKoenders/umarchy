@@ -38,13 +38,33 @@ function emptyConfig() {
   return { host: "", username: "", siteId: "", period: "today", showLiveCount: false, icon: "󰄪" }
 }
 
-// Only http(s) with a real host, no embedded userinfo. Mirrors the same
+// The only hosts plain http:// is allowed for: that traffic never leaves this
+// machine. Anywhere else it would expose the password and session token.
+var LOOPBACK_AUTHORITY = /^(localhost|127\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}|\[::1\])(:[0-9]{1,5})?$/i
+var INSECURE_HOST_MESSAGE = "Use an https:// address. http:// only works for localhost"
+
+function isInsecureHost(value) {
+  var match = trim(value).match(/^http:\/\/([^\/?#]*)/i)
+  return !!match && !LOOPBACK_AUTHORITY.test(match[1])
+}
+
+// For telling someone who saved an http:// address in an earlier version why
+// the widget no longer connects, instead of only showing an empty field.
+function savedHostIsInsecure(raw) {
+  try {
+    return isInsecureHost(JSON.parse(String(raw || "")).host)
+  } catch (e) {
+    return false
+  }
+}
+
+// Only https (or http to loopback), no embedded userinfo. Mirrors the same
 // validation bin/umami-api applies server-side (defense in depth) — this
 // is the copy that actually gates what gets saved and what the "open in
 // browser" action is allowed to open.
 function normalizeHost(value) {
   var text = trim(value)
-  if (!text) return ""
+  if (!text || isInsecureHost(text)) return ""
   if (!/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(text)) text = "https://" + text
   var schemeMatch = text.match(/^([a-zA-Z][a-zA-Z0-9+.-]*):\/\/(.*)$/)
   if (!schemeMatch) return ""
