@@ -48,6 +48,28 @@ function run_normalize_host_keeps_explicit_http_and_port() {
   check("http scheme and port preserved", Model.normalizeHost("http://localhost:3000") === "http://localhost:3000");
 }
 
+function run_normalize_host_allows_http_only_for_loopback() {
+  const Model = loadModel();
+  ["http://127.0.0.1:3000", "http://127.1.2.3", "http://[::1]:3000", "HTTP://LOCALHOST"].forEach(function(host) {
+    check(host + " allowed", Model.normalizeHost(host) !== "" && !Model.isInsecureHost(host));
+  });
+  ["http://example.com", "http://192.168.1.10:3000", "http://localhost.example.com", "http://127.0.0.1.example.com",
+   "http://localhost:80@example.com", "http://localhost\\.example.com", "HTTP://example.com", "http://"].forEach(function(host) {
+    check(host + " refused", Model.normalizeHost(host) === "" && Model.isInsecureHost(host));
+  });
+  check("https is not insecure", !Model.isInsecureHost("https://example.com"));
+  check("bare host is not insecure", !Model.isInsecureHost("example.com"));
+}
+
+function run_saved_http_host_is_dropped_and_reported() {
+  const Model = loadModel();
+  const raw = JSON.stringify({ host: "http://example.com", username: "viewer" });
+  check("saved http host is not loaded", Model.parseConfig(raw).host === "");
+  check("saved http host is reported", Model.savedHostIsInsecure(raw));
+  check("saved https host is not reported", !Model.savedHostIsInsecure('{"host":"https://example.com"}'));
+  check("corrupt config is not reported", !Model.savedHostIsInsecure("nope") && !Model.savedHostIsInsecure("null"));
+}
+
 function run_normalize_host_rejects_bad_scheme() {
   const Model = loadModel();
   check("ftp scheme rejected", Model.normalizeHost("ftp://example.com") === "");
@@ -381,6 +403,8 @@ const runners = [
   run_normalize_host_adds_https_by_default,
   run_normalize_host_strips_path_and_trailing_slash,
   run_normalize_host_keeps_explicit_http_and_port,
+  run_normalize_host_allows_http_only_for_loopback,
+  run_saved_http_host_is_dropped_and_reported,
   run_normalize_host_rejects_bad_scheme,
   run_normalize_host_rejects_userinfo,
   run_normalize_host_rejects_empty,

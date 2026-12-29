@@ -88,8 +88,17 @@ class ValidateHostTests(unittest.TestCase):
     def test_accepts_https(self):
         self.assertEqual(umami_api.validate_host("https://example.com"), "https://example.com")
 
-    def test_accepts_http_with_port(self):
-        self.assertEqual(umami_api.validate_host("http://example.com:3000"), "http://example.com:3000")
+    def test_accepts_http_for_loopback(self):
+        for host in ("http://localhost:3000", "http://127.0.0.1:3000", "http://127.1.2.3", "http://[::1]:3000"):
+            self.assertEqual(umami_api.validate_host(host), host)
+
+    def test_rejects_http_for_other_hosts(self):
+        for host in (
+            "http://example.com", "http://192.168.1.10:3000", "http://localhost.example.com",
+            "http://127.0.0.1.example.com", "http://localhost\\.example.com", "HTTP://example.com",
+        ):
+            with self.assertRaises(RuntimeError, msg=host):
+                umami_api.validate_host(host)
 
     def test_rejects_other_scheme(self):
         with self.assertRaises(RuntimeError):
@@ -317,6 +326,56 @@ class SizeAndTimeoutTests(unittest.TestCase):
             self.assertEqual(result.returncode, 4)
             self.assertIn(b"time limit", result.stderr)
             self.assertLess(elapsed, 2.5, "the deadline should fire close to the 1s budget, not near the ~8s drip total")
+        finally:
+            server.shutdown()
+            server.server_close()
+
+    def test_drip_fed_headers_hit_wall_clock_deadline(self):
+        # The socket is never idle for long and the headers never finish, so
+        # neither the socket timeout nor read_capped() can end this.
+        listener = socket.create_server(("127.0.0.1", 0))
+
+        def drip():
+            conn, _ = listener.accept()
+            with conn:
+                try:
+                    conn.sendall(b"HTTP/1.1 200 OK\r\nX-Slow: ")
+                    for _ in range(40):
+                        conn.sendall(b"x")
+                        time.sleep(0.2)
+                except OSError:
+                    pass  # expected: the client gives up mid-drip
+
+        threading.Thread(target=drip, daemon=True).start()
+        with listener:
+            start = time.monotonic()
+            result = call_api(
+                {"method": "GET", "path": "/x", "host": f"http://127.0.0.1:{listener.getsockname()[1]}",
+                 "token": None, "body": None},
+                env_overrides={"UMAMI_API_TOTAL_TIMEOUT": "1", "UMAMI_API_SOCKET_TIMEOUT": "5"},
+                timeout=15,
+            )
+            elapsed = time.monotonic() - start
+        self.assertEqual(result.returncode, 4)
+        self.assertIn(b"time limit", result.stderr)
+        self.assertLess(elapsed, 3)
+
+    def test_http_proxy_never_sees_a_loopback_request(self):
+        class Proxy(_RecordingHandler):
+            received = []
+            def respond(self):
+                self.send_response(200)
+                self.send_header("Content-Length", "2")
+                self.end_headers()
+                self.wfile.write(b"{}")
+
+        server, thread, port = run_server(Proxy)
+        try:
+            call_api(
+                {"method": "GET", "path": "/x", "host": f"http://127.0.0.1:{free_port()}", "token": "secret", "body": None},
+                env_overrides={"http_proxy": f"http://127.0.0.1:{port}", "no_proxy": "", "NO_PROXY": ""},
+            )
+            self.assertEqual(Proxy.received, [])
         finally:
             server.shutdown()
             server.server_close()

@@ -35,6 +35,9 @@ jobs:
             timeout 30 quickshell -p tests/test_state_bridge_write.qml
           fi
 
+      - name: Request watchdog (real Quickshell engine, skipped when not on the runner)
+        run: python3 tests/test_request_bridge.py
+
       - name: QML style (Color must be qualified)
         run: python3 tests/test_qml_style.py
 

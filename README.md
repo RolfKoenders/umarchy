@@ -38,6 +38,11 @@ not use Umami Cloud.
 3. Enter your instance URL (e.g. `https://analytics.example.com`), the
    view-only username, and its password, then **Save & Connect**.
 
+The address has to be `https://`, so your password and session token are
+never sent unencrypted. Plain `http://` only works for an instance on the same
+machine (`localhost`, `127.x.x.x` or `[::1]`). Before 0.4.0 other `http://`
+addresses worked too. If you used one, put the instance behind HTTPS.
+
 Self-hosted Umami has no simple API key (that's a Cloud-only feature) — the
 password is used once to log in and get a session token, then stored in your
 system's GNOME Keyring via `secret-tool` so it isn't needed again until the
@@ -83,16 +88,16 @@ these settings.
   process. QML's own `XMLHttpRequest` can't safely bound an untrusted
   response: Qt materializes every received byte into memory as it streams
   in, before any JS callback gets a chance to inspect or abort it. The
-  helper instead enforces a byte cap and a wall-clock deadline during its
-  own socket read, refuses to follow HTTP redirects (which could otherwise
+  helper instead enforces a byte cap during its own socket read, ends itself
+  after about 30 seconds whatever state the connection is in, refuses to follow HTTP redirects (which could otherwise
   resend the session token to an unintended host), and only ever hands the
   shell process already-bounded output.
 - Response shape (list length, individual field length) is capped again on
   the QML side before anything is bound to a list — a response under the
   byte cap can still be an enormous list of tiny records, and either becomes
   real UI cost once rendered.
-- The instance URL is validated as a plain `http(s)://host` before it's
-  saved or ever used, including for the "open in browser" action, which only
+- The instance URL is validated as a plain `https://host` (`http://` only for
+  this machine itself) before it's saved or ever used, including for the "open in browser" action, which only
   ever opens that saved URL — never anything server-supplied.
 
 ## Remove

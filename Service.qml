@@ -302,6 +302,10 @@ Item {
   }
 
   function saveConnection(host, username, password) {
+    if (Model.isInsecureHost(host)) {
+      root.lastError = Model.INSECURE_HOST_MESSAGE
+      return
+    }
     var normalizedHost = Model.normalizeHost(host)
     if (!normalizedHost) {
       root.lastError = "Enter a valid https:// Umami URL"
@@ -400,6 +404,7 @@ Item {
     stateBridge.read("umarchy.json", function(exitCode, stdout) {
       if (exitCode === 0) {
         root.config = Model.parseConfig(stdout)
+        if (Model.savedHostIsInsecure(stdout)) root.lastError = Model.INSECURE_HOST_MESSAGE
       } else if (exitCode === 5) {
         root.config = Model.emptyConfig()
       } else {
